@@ -189,6 +189,34 @@ try {
   ok("the page links the manifest and icons", /rel="manifest"/.test(html) && /rel="apple-touch-icon"/.test(html));
   ok("the game registers its service worker", /serviceWorker\.register\('sw\.js'\)/.test(fs.readFileSync(docs + "js/game.js", "utf8")));
 
+  // ---------------------------------------------------------------- the Ember Isle
+  ok("lighting the beacon opens the second island", store.get("lh_unlocked_2") === "1", "unlocked=" + store.get("lh_unlocked_2"));
+
+  store.set("lh_level_v1", "1");
+  const ember = loadGame();
+  const E = ember.L;
+  E.setLoop(0);
+  E.start();
+  ok("the Ember Isle boots its own world", E.S.mode === "play" && E.S.enemies.length > 10, E.S.enemies.length + " creatures");
+  ok("its first zone is the black shore", getEl("zone").textContent.indexOf("The Black Shore") >= 0, getEl("zone").textContent);
+  ok("it has its own boss", E.S.enemies.some((e) => e.type === "boss"), "");
+  ok("its ground is its own", E.PITS.length === 6 && E.PLATS.length === 6, E.PITS.length + " pits, " + E.PLATS.length + " ledges");
+  ok("it carries five emberstones", E.S.items.filter((i) => i.type === "sun").length === 5, "");
+  ok("it has a rope and a lamp of its own", E.S.items.some((i) => i.type === "rope") && E.S.items.some((i) => i.type === "lantern"), "");
+
+  const ex0 = E.S.p.x;
+  E.setKeys({ right: true });
+  E.steps(30);
+  E.setKeys({ right: false });
+  ok("the hunter runs on the Ember Isle", E.S.p.x > ex0, Math.round(ex0) + " -> " + Math.round(E.S.p.x));
+
+  // the island is remembered, and level one still works after switching back
+  store.set("lh_level_v1", "0");
+  const back = loadGame();
+  back.L.setLoop(0);
+  back.L.start();
+  ok("switching back restores Mystery Island", getEl("zone").textContent.indexOf("The Beach") >= 0, getEl("zone").textContent);
+
   console.log(`\n${results.length - failed}/${results.length} tests passed`);
   process.exit(failed ? 1 : 0);
 } catch (e) {

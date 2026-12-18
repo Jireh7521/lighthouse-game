@@ -139,6 +139,56 @@ var THEMES = [
   mkTheme({ skyT: '#0a1a6b', skyB: '#4a5df0', gT: '#a7b6ff', gB: '#2c3c9a', far: '#2b3ac0', tree1: '#134a7a', tree2: '#0e3560', sun: 0, stars: 1, moon: 1, sea: 0, palm: 1, dens: 0.2, grass: 0.2, fire: 0.2, fg: 0.3 }),
   mkTheme({ skyT: '#08123f', skyB: '#2a4ad8', gT: '#93a6f5', gB: '#26337e', far: '#2032a8', tree1: '#0e3260', tree2: '#0a2448', sun: 0, stars: 1, moon: 1, sea: 1, palm: 1, dens: 0.15, grass: 0.2, fire: 0.1, fg: 0.3 })
 ];
+
+// ---- levels -------------------------------------------------------------
+// Each level is its own island: its own world length, zones, themes, enemies,
+// pickups, checkpoints and boss. The live bindings below point at whichever
+// level is loaded, so the rest of the engine keeps reading WORLD, PITS, THEMES.
+var LEVELS = [];
+var L1 = {
+  id: 1, name: 'Mystery Island', blurb: 'A storm wrecked your ship. Light the beacon.',
+  world: WORLD, arenaL: ARENA_L, arenaR: ARENA_R, bossAt: BOSS_TRIGGER, gateX: GATE_X, beaconX: BEACON_X,
+  pits: PITS, plats: PLATS, checkpoints: CHECKPOINTS, zones: ZONES_META, enemies: ENEMY_SPEC,
+  fruits: FRUITS, themes: THEMES, rope: ROPE_POS, lantern: LANTERN_POS, secrets: SECRETS,
+  plates: ['beach', 'jungle', 'cave', 'bridge', 'lighthouse'],
+  grounds: ['beach', 'bridge', 'cave', 'lighthouse']
+};
+LEVELS.push(L1);
+
+var WORLD, PITS, PLATS, CHECKPOINTS, ZONES_META, ENEMY_SPEC, FRUITS, THEMES,
+    ARENA_L, ARENA_R, BOSS_TRIGGER, GATE_X, BEACON_X;
+var LEVEL_KEY = 'lh_level_v1', UNLOCK_KEY = 'lh_unlocked_2';
+function levelFromStore() {
+  try { return parseInt(localStorage.getItem(LEVEL_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+}
+function levelSave(n) {
+  try { localStorage.setItem(LEVEL_KEY, String(n)); } catch (e) { /* storage unavailable */ }
+}
+// how many islands are open: 1 by default, 2 once the beacon has been lit
+function islandsOpen() {
+  try { return 1 + (parseInt(localStorage.getItem(UNLOCK_KEY) || '0', 10) || 0); } catch (e) { return 1; }
+}
+function unlockIsland(n) {
+  try {
+    var have = parseInt(localStorage.getItem(UNLOCK_KEY) || '0', 10) || 0;
+    if (n > have) localStorage.setItem(UNLOCK_KEY, String(n));
+  } catch (e) { /* storage unavailable */ }
+}
+var levelIndex = 0;
+function levelNow() { return LEVELS[levelIndex] || LEVELS[0]; }
+function loadLevel(n) {
+  levelIndex = Math.max(0, Math.min(LEVELS.length - 1, n | 0));
+  var L = LEVELS[levelIndex];
+  WORLD = L.world; PITS = L.pits; PLATS = L.plats; CHECKPOINTS = L.checkpoints;
+  ZONES_META = L.zones; ENEMY_SPEC = L.enemies; FRUITS = L.fruits; THEMES = L.themes;
+  ARENA_L = L.arenaL; ARENA_R = L.arenaR; BOSS_TRIGGER = L.bossAt; GATE_X = L.gateX; BEACON_X = L.beaconX;
+  if (L.rope) ROPE_POS = L.rope;
+  if (L.lantern) LANTERN_POS = L.lantern;
+  if (L.secrets) SECRETS = L.secrets;
+  if (L.plates && L.plates.length) { ART_NAMES = L.plates; if (typeof reloadArt === 'function') reloadArt(); }
+  return L;
+}
+
 function zoneIndex(x) { for (var i = 0; i < ZONES_META.length - 1; i++) if (x < ZONES_META[i].x1) return i; return ZONES_META.length - 1; }
 function themeAt(x) {
   var i = zoneIndex(x), z = ZONES_META[i], th = THEMES[i];
@@ -238,6 +288,85 @@ function barriers() {
   ];
 }
 
+// ---------------------------------------------------------------- level two
+// The Ember Isle: a volcanic island reached after the beacon. Same engine, its
+// own five zones, its own pits, platforms, checkpoints, enemies and boss.
+var L2 = {
+  id: 2,
+  name: 'The Ember Isle',
+  blurb: 'A volcano answers the beacon. Cross the burning island and light the signal fire.',
+  world: 7000,
+  arenaL: 6090, arenaR: 6660, bossAt: 6160, gateX: 5400, beaconX: 6820,
+
+  zones: [
+    { name: 'The Black Shore', x0: 0, x1: 1400 },
+    { name: 'The Ash Grove', x0: 1400, x1: 3600 },
+    { name: 'The Lava Tubes', x0: 3600, x1: 5200 },
+    { name: 'The Obsidian Span', x0: 5200, x1: 6000 },
+    { name: 'The Crater Rim', x0: 6000, x1: 7000 }
+  ],
+
+  // volcanic palettes: black rock, molten light, ash haze
+  themes: [
+    mkTheme({ skyT: '#3b1030', skyB: '#ff7a2f', gT: '#ffd08a', gB: '#b4552a', far: '#5c2140', tree1: '#2a1220', tree2: '#180a14', sun: 1, stars: 0.1, moon: 0, sea: 1, palm: 0, dens: 0.3, grass: 0.05, fire: 0.1, fg: 0.25 }),
+    mkTheme({ skyT: '#2a0f1c', skyB: '#c8451f', gT: '#8a5a3a', gB: '#3a2018', far: '#3d1524', tree1: '#1b0d13', tree2: '#0f0709', sun: 0.15, stars: 0.1, moon: 0, sea: 0, palm: 0, dens: 0.9, grass: 0.15, fire: 1, fg: 1 }),
+    mkTheme({ skyT: '#1a0a18', skyB: '#7a2418', gT: '#6b3a2a', gB: '#2a1410', far: '#3a1220', tree1: '#1a0a12', tree2: '#100608', sun: 0, stars: 0, moon: 0, sea: 0, palm: 0, dens: 0, grass: 0, fire: 0.8, fg: 0.7 }),
+    mkTheme({ skyT: '#2b0b22', skyB: '#ff8a3c', gT: '#ffb26b', gB: '#7a2f18', far: '#4a1626', tree1: '#1c0a14', tree2: '#12060c', sun: 0.35, stars: 0.25, moon: 0, sea: 0, palm: 0, dens: 0.1, grass: 0.05, fire: 0.5, fg: 0.3 }),
+    mkTheme({ skyT: '#140617', skyB: '#b8341f', gT: '#7a3a2a', gB: '#24100e', far: '#2e0f1c', tree1: '#160810', tree2: '#0c0509', sun: 0, stars: 0.55, moon: 1, sea: 0, palm: 0, dens: 0.05, grass: 0.05, fire: 0.9, fg: 0.45 })
+  ],
+
+  pits: [
+    { x: 1620, w: 95 }, { x: 2380, w: 120 }, { x: 3050, w: 110 },
+    { x: 3900, w: 120 }, { x: 4520, w: 100 }, { x: 5300, w: 130 }
+  ],
+
+  plats: [
+    { x: 880, w: 110, y: 238 }, { x: 2150, w: 120, y: 232 }, { x: 2760, w: 130, y: 226 },
+    { x: 4200, w: 120, y: 230 }, { x: 4980, w: 120, y: 224 }, { x: 5620, w: 110, y: 236 }
+  ],
+
+  checkpoints: [
+    { name: 'The Black Shore', x: 60 }, { name: 'The Ash Grove', x: 1450 },
+    { name: 'The Lava Tubes', x: 3620 }, { name: 'The Obsidian Span', x: 5240 },
+    { name: 'The Crater Rim', x: 6020 }
+  ],
+
+  enemies: [
+    { t: 'crab', x: 620, r: 70 }, { t: 'boar', x: 980, r: 50 }, { t: 'crab', x: 1230, r: 60 },
+    { t: 'snake', x: 1700, r: 60 }, { t: 'panther', x: 2050, r: 50 }, { t: 'boar', x: 2450, r: 45 },
+    { t: 'snake', x: 2900, r: 55 }, { t: 'bat', x: 3150, r: 60, y: 190 }, { t: 'panther', x: 3400, r: 45 },
+    { t: 'bat', x: 3850, r: 60, y: 195 }, { t: 'snake', x: 4100, r: 50 }, { t: 'bat', x: 4400, r: 60, y: 205 },
+    { t: 'boar', x: 4750, r: 45 }, { t: 'panther', x: 5050, r: 45 },
+    { t: 'snake', x: 5500, r: 50 }, { t: 'bat', x: 5750, r: 55, y: 200 },
+    { t: 'crab', x: 6250, r: 60 }, { t: 'boar', x: 6500, r: 45 },
+    { t: 'boss', x: 6420, r: 260 }
+  ],
+
+  fruits: [
+    { x: 760, y: 280 }, { x: 1340, y: 280 }, { x: 1580, y: 220 }, { x: 2120, y: 212 }, { x: 2400, y: 280 },
+    { x: 3180, y: 220 }, { x: 3520, y: 280 }, { x: 3980, y: 220 }, { x: 4600, y: 280 }, { x: 5060, y: 224 },
+    { x: 5290, y: 280 }, { x: 6060, y: 280 }
+  ],
+
+  rope: { x: 2700, y: 184 },
+  lantern: { x: 5060, y: 200 },
+
+  // five emberstones, one per zone: a fire pool that only opens when the swell
+  // of lava drops, three heat vents to strike, a cracked basalt seam, a high
+  // ledge, and the keeper's wall
+  secrets: [
+    { id: 'pool', x: 1180, y: 262, label: 'the fire pool' },
+    { id: 'drums', x: 2260, y: 246, label: 'the heat vents' },
+    { id: 'seam', x: 3980, y: 250, label: 'the basalt seam' },
+    { id: 'ledge', x: 4490, y: 182, label: 'the high ledge' },
+    { id: 'wall', x: 5480, y: 220, label: "the keeper's wall" }
+  ],
+
+  plates: ['ember_shore', 'ember_grove', 'lava_tube', 'obsidian_span', 'crater_rim'],
+  grounds: []
+};
+
+LEVELS.push(L2);
 // ---------------------------------------------------------------- audio
 var ac = null, master = null, noiseBuf = null, amb = null, sfxGain = null, musicGain = null;
 // ---- player preferences: volume, music/sfx split, difficulty, motion
@@ -640,11 +769,11 @@ function distanceHint(p, x) {
 function trackState() {
   var p = S.p, atLh = p.x > 5980;
   var out = [
-    { k: 'food', label: 'Find food', done: S.ate, hint: 'Mangoes hang over the path', at: nearestFruit(p) },
-    { k: 'rope', label: p.rope ? 'Tie the rope across the bridge' : 'Locate the rope', done: p.ropeUsed, hint: p.rope ? 'The rotten bridge in the gorge' : 'In the jungle, past the thorns', at: p.rope ? GATE_X : ROPE_POS.x },
-    { k: 'cave', label: 'Explore the cave', done: p.x > 3620 || p.lantern, hint: 'East, where the trees give way to rock', at: 3660 },
-    { k: 'lantern', label: 'Find the lantern', done: p.lantern || p.lanternUsed, hint: 'On a ledge deep in the cave', at: LANTERN_POS.x },
-    { k: 'lh', label: (atLh || p.lanternUsed) ? 'Light the beacon' : 'Reach the lighthouse', done: p.lanternUsed,
+    { k: 'food', label: 'Find food', done: S.ate, hint: levelIndex ? 'Ember fruit grows between the coals' : 'Mangoes hang over the path', at: nearestFruit(p) },
+    { k: 'rope', label: p.rope ? (levelIndex ? 'Tie the rope across the span' : 'Tie the rope across the bridge') : (levelIndex ? 'Find the grapple rope' : 'Locate the rope'), done: p.ropeUsed, hint: p.rope ? (levelIndex ? 'The broken span over the lava' : 'The rotten bridge in the gorge') : (levelIndex ? 'Past the burning grove' : 'In the jungle, past the thorns'), at: p.rope ? GATE_X : ROPE_POS.x },
+    { k: 'cave', label: levelIndex ? 'Cross the lava tubes' : 'Explore the cave', done: p.x > 3620 || p.lantern, hint: levelIndex ? 'East, into the burning rock' : 'East, where the trees give way to rock', at: 3660 },
+    { k: 'lantern', label: levelIndex ? 'Find the ember lamp' : 'Find the lantern', done: p.lantern || p.lanternUsed, hint: levelIndex ? 'On a ledge in the lava tube' : 'On a ledge deep in the cave', at: LANTERN_POS.x },
+    { k: 'lh', label: (atLh || p.lanternUsed) ? (levelIndex ? 'Light the signal fire' : 'Light the beacon') : (levelIndex ? 'Reach the signal tower' : 'Reach the lighthouse'), done: p.lanternUsed,
       hint: p.lanternUsed ? 'The island is lit' : (S.bossDead ? 'Climb to the lamp, then press Use' : (atLh ? 'The Storm Panther guards the stair' : 'East along the headland')), at: BEACON_X }
   ];
   for (var b = out.length - 2; b >= 0; b--) if (out[b + 1].done) out[b].done = true;   // progress is sequential
@@ -843,6 +972,7 @@ function win() {
 }
 function finishWin() {
   var p = S.p;
+  if (levelIndex === 0) unlockIsland(1);
   var bonus = Math.max(0, Math.round(3000 - S.time * 10)) + p.hp * 200;
   S.score += bonus;
   var isBest = S.score > best;
@@ -880,10 +1010,12 @@ function gemRow(n, total) {
 }
 function drawWin() {
   var w = winState, en = endingFor(S.suns), seen = sunTotal();
-  var html = '<p class="kicker">' + en.kicker + '</p><h2>' + en.title + '</h2>' +
-    '<p class="lede">' + en.text + '</p>' +
+  var lvl = levelNow();
+  var html = '<p class="kicker">' + (levelIndex ? 'The signal fire burns' : en.kicker) + '</p><h2>' + (levelIndex ? en.title : en.title) + '</h2>' +
+    '<p class="lede">' + (levelIndex ? 'The signal fire catches and the volcano answers. You have crossed ' + lvl.name + '.' : en.text) + '</p>' +
     '<div class="gemsrow"><span>Sunstones this run</span>' + gemRow(S.suns, 5) + '</div>' +
     (seen >= 5 ? '<p class="record">Every sunstone on the island has passed through your hands.</p>' : (seen ? '<p class="note">Sunstones found across your runs: ' + seen + ' of 5.</p>' : '')) +
+    (levelIndex === 0 ? '<button class="tiny" id="sail" type="button">Sail to ' + LEVELS[1].name + '</button>' : '') +
     '<div class="stats">' +
       '<div class="stat"><span>Score</span><b>' + S.score + '</b></div>' +
       '<div class="stat"><span>Time</span><b>' + fmtT(w.run) + '</b></div>' +
@@ -897,7 +1029,9 @@ function drawWin() {
     '<div class="boardwrap"><p class="kicker">Fastest runs</p>' + boardHTML(w.posted ? { name: playerName, time: w.run } : null) + '</div>' +
     (w.posted
       ? '<p class="note">' + (w.rank ? 'You are #' + w.rank + ' on the board.' : 'Your time is posted.') + '</p>'
-      : '<div class="namebar"><input id="pname" maxlength="14" placeholder="Your name" value="' + escH(playerName) + '" aria-label="Name for the leaderboard"><button class="primary" id="post" type="button">' + (w.posting ? 'Posting...' : 'Post my time') + '</button></div>' +
+      : (levelIndex
+        ? '<p class="note">The Ember Isle board is not open yet, so this run stays on your device.</p>'
+        : '<div class="namebar"><input id="pname" maxlength="14" placeholder="Your name" value="' + escH(playerName) + '" aria-label="Name for the leaderboard"><button class="primary" id="post" type="button">' + (w.posting ? 'Posting...' : 'Post my time') + '</button></div>') +
         (w.err ? '<p class="note">The board is unreachable right now. Your time is still saved on this device.</p>' : '')) +
     '<button class="primary" id="again" type="button">Hunt again</button>' +
     '<button class="tiny" id="winagain" type="button">Replay the basics</button>';
@@ -2466,28 +2600,27 @@ for (var fi = 0; fi < 26; fi++) flies.push({ x: rnd(fi) * 700, y: 80 + rnd(fi + 
 // ---------------------------------------------------------------- painted backdrops
 // One hand-painted vista per zone, loaded from art/. If a file is missing the
 // procedural sky keeps drawing, so the game never shows a blank frame.
-var ART_NAMES = ['beach', 'jungle', 'cave', 'bridge', 'lighthouse'];
-var GROUND_TEX = [], GROUND_OK = [];
-(function loadGroundTex() {
+var ART_NAMES = (typeof LEVELS !== 'undefined' && LEVELS[0] ? LEVELS[0].plates : ['beach', 'jungle', 'cave', 'bridge', 'lighthouse']);
+var GROUND_TEX = [], GROUND_OK = [], ART = [], ART_OK = [];
+// Load the painted plates for the level in play. Called at boot and again when
+// the player switches island, so only one set of plates is ever needed.
+function reloadArt() {
+  GROUND_TEX = []; GROUND_OK = []; ART = []; ART_OK = [];
   for (var i = 0; i < ART_NAMES.length; i++) (function (i) {
-    var im = new Image();
-    im.onload = function () { GROUND_OK[i] = im.naturalWidth > 0; };
-    im.onerror = function () { GROUND_OK[i] = false; };
-    im.src = 'art/ground_' + ART_NAMES[i] + '.webp?v=' + ASSET_V;
-    GROUND_TEX[i] = im;
-  })(i);
-})();
-function groundTexAt(i) { var im = GROUND_TEX[i]; return (im && GROUND_OK[i]) ? im : null; }
-var ART = [], ART_OK = [];
-(function loadPaintedArt() {
-  for (var i = 0; i < ART_NAMES.length; i++) (function (i) {
+    var gm = new Image();
+    gm.onload = function () { GROUND_OK[i] = gm.naturalWidth > 0; };
+    gm.onerror = function () { GROUND_OK[i] = false; };
+    gm.src = 'art/ground_' + ART_NAMES[i] + '.webp?v=' + ASSET_V;
+    GROUND_TEX[i] = gm;
     var im = new Image();
     im.onload = function () { ART_OK[i] = im.naturalWidth > 0; };
     im.onerror = function () { ART_OK[i] = false; };
     im.src = 'art/' + ART_NAMES[i] + '.webp?v=' + ASSET_V;
     ART[i] = im;
   })(i);
-})();
+}
+reloadArt();
+function groundTexAt(i) { var im = GROUND_TEX[i]; return (im && GROUND_OK[i]) ? im : null; }
 function drawPaintedLayer(i, alpha) {
   var im = ART[i];
   if (!im || !ART_OK[i] || alpha <= 0.004) return;
@@ -3177,6 +3310,34 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { /* offline simply stays off */ });
   });
 }
+
+// ---------------------------------------------------------------- islands
+function paintLevels() {
+  var open = islandsOpen();
+  var chips = document.querySelectorAll('#levels .lvl');
+  for (var i = 0; i < chips.length; i++) {
+    var n = parseInt(chips[i].getAttribute('data-level'), 10) || 0;
+    var L = LEVELS[n] || LEVELS[0];
+    chips[i].textContent = L.name + (n >= open ? ' - locked' : '');
+    chips[i].classList.toggle('on', n === levelIndex);
+    chips[i].classList.toggle('lock', n >= open);
+    chips[i].setAttribute('aria-pressed', String(n === levelIndex));
+  }
+}
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  var chip = t && t.closest ? t.closest('#levels .lvl') : null;
+  if (chip) {
+    var n = parseInt(chip.getAttribute('data-level'), 10) || 0;
+    if (n >= islandsOpen()) { toast('Light the beacon on Mystery Island first.', 2800); return; }
+    if (n === levelIndex) return;
+    levelSave(n);
+    location.reload();
+    return;
+  }
+  var sail = t && t.closest ? t.closest('#sail') : null;
+  if (sail) { levelSave(1); location.reload(); }
+});
 // ---------------------------------------------------------------- main loop
 var last = performance.now(), acc = 0;
 function frame(now) {
@@ -3203,6 +3364,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+loadLevel(levelFromStore());
+if (typeof paintLevels === 'function') paintLevels();
 S = newState();
 spawnWorld();
 layout();

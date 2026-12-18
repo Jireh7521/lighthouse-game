@@ -138,6 +138,56 @@ var THEMES = [
   mkTheme({ skyT: '#0a1a6b', skyB: '#4a5df0', gT: '#a7b6ff', gB: '#2c3c9a', far: '#2b3ac0', tree1: '#134a7a', tree2: '#0e3560', sun: 0, stars: 1, moon: 1, sea: 0, palm: 1, dens: 0.2, grass: 0.2, fire: 0.2, fg: 0.3 }),
   mkTheme({ skyT: '#08123f', skyB: '#2a4ad8', gT: '#93a6f5', gB: '#26337e', far: '#2032a8', tree1: '#0e3260', tree2: '#0a2448', sun: 0, stars: 1, moon: 1, sea: 1, palm: 1, dens: 0.15, grass: 0.2, fire: 0.1, fg: 0.3 })
 ];
+
+// ---- levels -------------------------------------------------------------
+// Each level is its own island: its own world length, zones, themes, enemies,
+// pickups, checkpoints and boss. The live bindings below point at whichever
+// level is loaded, so the rest of the engine keeps reading WORLD, PITS, THEMES.
+var LEVELS = [];
+var L1 = {
+  id: 1, name: 'Mystery Island', blurb: 'A storm wrecked your ship. Light the beacon.',
+  world: WORLD, arenaL: ARENA_L, arenaR: ARENA_R, bossAt: BOSS_TRIGGER, gateX: GATE_X, beaconX: BEACON_X,
+  pits: PITS, plats: PLATS, checkpoints: CHECKPOINTS, zones: ZONES_META, enemies: ENEMY_SPEC,
+  fruits: FRUITS, themes: THEMES, rope: ROPE_POS, lantern: LANTERN_POS, secrets: SECRETS,
+  plates: ['beach', 'jungle', 'cave', 'bridge', 'lighthouse'],
+  grounds: ['beach', 'bridge', 'cave', 'lighthouse']
+};
+LEVELS.push(L1);
+
+var WORLD, PITS, PLATS, CHECKPOINTS, ZONES_META, ENEMY_SPEC, FRUITS, THEMES,
+    ARENA_L, ARENA_R, BOSS_TRIGGER, GATE_X, BEACON_X;
+var LEVEL_KEY = 'lh_level_v1', UNLOCK_KEY = 'lh_unlocked_2';
+function levelFromStore() {
+  try { return parseInt(localStorage.getItem(LEVEL_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+}
+function levelSave(n) {
+  try { localStorage.setItem(LEVEL_KEY, String(n)); } catch (e) { /* storage unavailable */ }
+}
+// how many islands are open: 1 by default, 2 once the beacon has been lit
+function islandsOpen() {
+  try { return 1 + (parseInt(localStorage.getItem(UNLOCK_KEY) || '0', 10) || 0); } catch (e) { return 1; }
+}
+function unlockIsland(n) {
+  try {
+    var have = parseInt(localStorage.getItem(UNLOCK_KEY) || '0', 10) || 0;
+    if (n > have) localStorage.setItem(UNLOCK_KEY, String(n));
+  } catch (e) { /* storage unavailable */ }
+}
+var levelIndex = 0;
+function levelNow() { return LEVELS[levelIndex] || LEVELS[0]; }
+function loadLevel(n) {
+  levelIndex = Math.max(0, Math.min(LEVELS.length - 1, n | 0));
+  var L = LEVELS[levelIndex];
+  WORLD = L.world; PITS = L.pits; PLATS = L.plats; CHECKPOINTS = L.checkpoints;
+  ZONES_META = L.zones; ENEMY_SPEC = L.enemies; FRUITS = L.fruits; THEMES = L.themes;
+  ARENA_L = L.arenaL; ARENA_R = L.arenaR; BOSS_TRIGGER = L.bossAt; GATE_X = L.gateX; BEACON_X = L.beaconX;
+  if (L.rope) ROPE_POS = L.rope;
+  if (L.lantern) LANTERN_POS = L.lantern;
+  if (L.secrets) SECRETS = L.secrets;
+  if (L.plates && L.plates.length) { ART_NAMES = L.plates; if (typeof reloadArt === 'function') reloadArt(); }
+  return L;
+}
+
 function zoneIndex(x) { for (var i = 0; i < ZONES_META.length - 1; i++) if (x < ZONES_META[i].x1) return i; return ZONES_META.length - 1; }
 function themeAt(x) {
   var i = zoneIndex(x), z = ZONES_META[i], th = THEMES[i];

@@ -4,13 +4,13 @@
 // Everything the game needs is precached on install, so it opens instantly and
 // plays with no connection. The version changes whenever any published file
 // changes, which drops the old cache.
-const VERSION = "618ed13b";
+const VERSION = "24e41333";
 const CACHE = 'lighthouse-' + VERSION;
 const FILES = [
   "./",
   "index.html",
-  "css/game.css?v=da649ceb",
-  "js/game.js?v=247404a4",
+  "css/game.css?v=99830639",
+  "js/game.js?v=64b76025",
   "apple-touch-icon.png",
   "favicon.png",
   "favicon.svg",
@@ -25,6 +25,9 @@ const FILES = [
   "art/bridge.webp",
   "art/cave.webp",
   "art/crab1.webp",
+  "art/crater_rim.webp",
+  "art/ember_grove.webp",
+  "art/ember_shore.webp",
   "art/ground_beach.webp",
   "art/ground_bridge.webp",
   "art/ground_cave.webp",
@@ -36,7 +39,9 @@ const FILES = [
   "art/hunter_run3.webp",
   "art/hunter_stab.webp",
   "art/jungle.webp",
+  "art/lava_tube.webp",
   "art/lighthouse.webp",
+  "art/obsidian_span.webp",
   "art/panther1.webp",
   "art/panther2.webp",
   "art/snake1.webp"

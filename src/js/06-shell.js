@@ -336,3 +336,31 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { /* offline simply stays off */ });
   });
 }
+
+// ---------------------------------------------------------------- islands
+function paintLevels() {
+  var open = islandsOpen();
+  var chips = document.querySelectorAll('#levels .lvl');
+  for (var i = 0; i < chips.length; i++) {
+    var n = parseInt(chips[i].getAttribute('data-level'), 10) || 0;
+    var L = LEVELS[n] || LEVELS[0];
+    chips[i].textContent = L.name + (n >= open ? ' - locked' : '');
+    chips[i].classList.toggle('on', n === levelIndex);
+    chips[i].classList.toggle('lock', n >= open);
+    chips[i].setAttribute('aria-pressed', String(n === levelIndex));
+  }
+}
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  var chip = t && t.closest ? t.closest('#levels .lvl') : null;
+  if (chip) {
+    var n = parseInt(chip.getAttribute('data-level'), 10) || 0;
+    if (n >= islandsOpen()) { toast('Light the beacon on Mystery Island first.', 2800); return; }
+    if (n === levelIndex) return;
+    levelSave(n);
+    location.reload();
+    return;
+  }
+  var sail = t && t.closest ? t.closest('#sail') : null;
+  if (sail) { levelSave(1); location.reload(); }
+});

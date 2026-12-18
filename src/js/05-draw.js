@@ -951,28 +951,27 @@ for (var fi = 0; fi < 26; fi++) flies.push({ x: rnd(fi) * 700, y: 80 + rnd(fi + 
 // ---------------------------------------------------------------- painted backdrops
 // One hand-painted vista per zone, loaded from art/. If a file is missing the
 // procedural sky keeps drawing, so the game never shows a blank frame.
-var ART_NAMES = ['beach', 'jungle', 'cave', 'bridge', 'lighthouse'];
-var GROUND_TEX = [], GROUND_OK = [];
-(function loadGroundTex() {
+var ART_NAMES = (typeof LEVELS !== 'undefined' && LEVELS[0] ? LEVELS[0].plates : ['beach', 'jungle', 'cave', 'bridge', 'lighthouse']);
+var GROUND_TEX = [], GROUND_OK = [], ART = [], ART_OK = [];
+// Load the painted plates for the level in play. Called at boot and again when
+// the player switches island, so only one set of plates is ever needed.
+function reloadArt() {
+  GROUND_TEX = []; GROUND_OK = []; ART = []; ART_OK = [];
   for (var i = 0; i < ART_NAMES.length; i++) (function (i) {
-    var im = new Image();
-    im.onload = function () { GROUND_OK[i] = im.naturalWidth > 0; };
-    im.onerror = function () { GROUND_OK[i] = false; };
-    im.src = 'art/ground_' + ART_NAMES[i] + '.webp?v=' + ASSET_V;
-    GROUND_TEX[i] = im;
-  })(i);
-})();
-function groundTexAt(i) { var im = GROUND_TEX[i]; return (im && GROUND_OK[i]) ? im : null; }
-var ART = [], ART_OK = [];
-(function loadPaintedArt() {
-  for (var i = 0; i < ART_NAMES.length; i++) (function (i) {
+    var gm = new Image();
+    gm.onload = function () { GROUND_OK[i] = gm.naturalWidth > 0; };
+    gm.onerror = function () { GROUND_OK[i] = false; };
+    gm.src = 'art/ground_' + ART_NAMES[i] + '.webp?v=' + ASSET_V;
+    GROUND_TEX[i] = gm;
     var im = new Image();
     im.onload = function () { ART_OK[i] = im.naturalWidth > 0; };
     im.onerror = function () { ART_OK[i] = false; };
     im.src = 'art/' + ART_NAMES[i] + '.webp?v=' + ASSET_V;
     ART[i] = im;
   })(i);
-})();
+}
+reloadArt();
+function groundTexAt(i) { var im = GROUND_TEX[i]; return (im && GROUND_OK[i]) ? im : null; }
 function drawPaintedLayer(i, alpha) {
   var im = ART[i];
   if (!im || !ART_OK[i] || alpha <= 0.004) return;

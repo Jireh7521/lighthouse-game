@@ -27,11 +27,11 @@ function distanceHint(p, x) {
 function trackState() {
   var p = S.p, atLh = p.x > 5980;
   var out = [
-    { k: 'food', label: 'Find food', done: S.ate, hint: 'Mangoes hang over the path', at: nearestFruit(p) },
-    { k: 'rope', label: p.rope ? 'Tie the rope across the bridge' : 'Locate the rope', done: p.ropeUsed, hint: p.rope ? 'The rotten bridge in the gorge' : 'In the jungle, past the thorns', at: p.rope ? GATE_X : ROPE_POS.x },
-    { k: 'cave', label: 'Explore the cave', done: p.x > 3620 || p.lantern, hint: 'East, where the trees give way to rock', at: 3660 },
-    { k: 'lantern', label: 'Find the lantern', done: p.lantern || p.lanternUsed, hint: 'On a ledge deep in the cave', at: LANTERN_POS.x },
-    { k: 'lh', label: (atLh || p.lanternUsed) ? 'Light the beacon' : 'Reach the lighthouse', done: p.lanternUsed,
+    { k: 'food', label: 'Find food', done: S.ate, hint: levelIndex ? 'Ember fruit grows between the coals' : 'Mangoes hang over the path', at: nearestFruit(p) },
+    { k: 'rope', label: p.rope ? (levelIndex ? 'Tie the rope across the span' : 'Tie the rope across the bridge') : (levelIndex ? 'Find the grapple rope' : 'Locate the rope'), done: p.ropeUsed, hint: p.rope ? (levelIndex ? 'The broken span over the lava' : 'The rotten bridge in the gorge') : (levelIndex ? 'Past the burning grove' : 'In the jungle, past the thorns'), at: p.rope ? GATE_X : ROPE_POS.x },
+    { k: 'cave', label: levelIndex ? 'Cross the lava tubes' : 'Explore the cave', done: p.x > 3620 || p.lantern, hint: levelIndex ? 'East, into the burning rock' : 'East, where the trees give way to rock', at: 3660 },
+    { k: 'lantern', label: levelIndex ? 'Find the ember lamp' : 'Find the lantern', done: p.lantern || p.lanternUsed, hint: levelIndex ? 'On a ledge in the lava tube' : 'On a ledge deep in the cave', at: LANTERN_POS.x },
+    { k: 'lh', label: (atLh || p.lanternUsed) ? (levelIndex ? 'Light the signal fire' : 'Light the beacon') : (levelIndex ? 'Reach the signal tower' : 'Reach the lighthouse'), done: p.lanternUsed,
       hint: p.lanternUsed ? 'The island is lit' : (S.bossDead ? 'Climb to the lamp, then press Use' : (atLh ? 'The Storm Panther guards the stair' : 'East along the headland')), at: BEACON_X }
   ];
   for (var b = out.length - 2; b >= 0; b--) if (out[b + 1].done) out[b].done = true;   // progress is sequential
@@ -230,6 +230,7 @@ function win() {
 }
 function finishWin() {
   var p = S.p;
+  if (levelIndex === 0) unlockIsland(1);
   var bonus = Math.max(0, Math.round(3000 - S.time * 10)) + p.hp * 200;
   S.score += bonus;
   var isBest = S.score > best;
@@ -267,10 +268,12 @@ function gemRow(n, total) {
 }
 function drawWin() {
   var w = winState, en = endingFor(S.suns), seen = sunTotal();
-  var html = '<p class="kicker">' + en.kicker + '</p><h2>' + en.title + '</h2>' +
-    '<p class="lede">' + en.text + '</p>' +
+  var lvl = levelNow();
+  var html = '<p class="kicker">' + (levelIndex ? 'The signal fire burns' : en.kicker) + '</p><h2>' + (levelIndex ? en.title : en.title) + '</h2>' +
+    '<p class="lede">' + (levelIndex ? 'The signal fire catches and the volcano answers. You have crossed ' + lvl.name + '.' : en.text) + '</p>' +
     '<div class="gemsrow"><span>Sunstones this run</span>' + gemRow(S.suns, 5) + '</div>' +
     (seen >= 5 ? '<p class="record">Every sunstone on the island has passed through your hands.</p>' : (seen ? '<p class="note">Sunstones found across your runs: ' + seen + ' of 5.</p>' : '')) +
+    (levelIndex === 0 ? '<button class="tiny" id="sail" type="button">Sail to ' + LEVELS[1].name + '</button>' : '') +
     '<div class="stats">' +
       '<div class="stat"><span>Score</span><b>' + S.score + '</b></div>' +
       '<div class="stat"><span>Time</span><b>' + fmtT(w.run) + '</b></div>' +
@@ -284,7 +287,9 @@ function drawWin() {
     '<div class="boardwrap"><p class="kicker">Fastest runs</p>' + boardHTML(w.posted ? { name: playerName, time: w.run } : null) + '</div>' +
     (w.posted
       ? '<p class="note">' + (w.rank ? 'You are #' + w.rank + ' on the board.' : 'Your time is posted.') + '</p>'
-      : '<div class="namebar"><input id="pname" maxlength="14" placeholder="Your name" value="' + escH(playerName) + '" aria-label="Name for the leaderboard"><button class="primary" id="post" type="button">' + (w.posting ? 'Posting...' : 'Post my time') + '</button></div>' +
+      : (levelIndex
+        ? '<p class="note">The Ember Isle board is not open yet, so this run stays on your device.</p>'
+        : '<div class="namebar"><input id="pname" maxlength="14" placeholder="Your name" value="' + escH(playerName) + '" aria-label="Name for the leaderboard"><button class="primary" id="post" type="button">' + (w.posting ? 'Posting...' : 'Post my time') + '</button></div>') +
         (w.err ? '<p class="note">The board is unreachable right now. Your time is still saved on this device.</p>' : '')) +
     '<button class="primary" id="again" type="button">Hunt again</button>' +
     '<button class="tiny" id="winagain" type="button">Replay the basics</button>';

@@ -24,6 +24,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+loadLevel(levelFromStore());
+if (typeof paintLevels === 'function') paintLevels();
 S = newState();
 spawnWorld();
 layout();

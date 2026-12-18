@@ -272,3 +272,13 @@ html:fullscreen .bar .mark, html:-webkit-full-screen .bar .mark { font-size: 16p
 html.fl body { padding: 0; }
 html.fl .stage { border-radius: 10px; box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.8); }
 #flip[aria-pressed="true"] { color: var(--lamp); border-color: var(--lamp); }
+
+/* island chips on the title card */
+.levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+.levels .lvl {
+  font: 600 11px/1 var(--body); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--mute); background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 12px; cursor: pointer;
+}
+.levels .lvl.on { color: var(--ink); background: var(--lamp); border-color: var(--lamp); }
+.levels .lvl.lock { opacity: 0.45; }
